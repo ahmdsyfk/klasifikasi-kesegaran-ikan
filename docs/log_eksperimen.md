@@ -449,3 +449,10 @@ K1 baseline seed 2026 (ResNet50, InceptionV3), evaluasi, Grad-CAM, dan ringkasan
 diulang dari awal lewat `scripts/antrian_pemulihan.sh` (mulai 08:09), kali ini dipecah per seed (`k1_eye_123`,
 `k1_eye_2026`) agar gangguan berikutnya tidak menghapus seluruh progres. Log yang terputus disimpan di
 `outputs/log_k1_eye_terputus_reboot.txt`. Sisanya sama: ringkasan K1 eye_mask, ablasi K2–K6, lalu K7.
+
+Tambahan 08:14: percobaan pertama antrean pemulihan gagal beruntun dalam hitungan detik karena proyek dipindah dari
+`~/AdekAhmad` ke `~/Proyek/AdekAhmad`, sementara `data/splits/*.csv`, `*.pkl`, dan `data/processed/eye_roi/*.csv`
+menyimpan path absolut lama. Prefiks path ditulis ulang (backup di `data/_backup_path_lama_20261128/`), semua berkas
+terverifikasi ada, dan log kegagalan dipindah ke `outputs/_gagal_path_lama/`. Output lama (pred_*.csv, train_meta.json)
+masih memuat path lama, tapi hanya sebagai arsip. Antrean kini bisa dijalankan ulang: langkah sukses dicatat di
+`outputs/antrian_selesai.txt` dan dilewati, dengan lock agar tidak jalan ganda. LaunchAgent opsional ada di `scripts/launchd/`.
