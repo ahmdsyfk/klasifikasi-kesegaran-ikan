@@ -440,3 +440,12 @@ Kesimpulan sementara:
 - Pada eye_mask, keunggulan spesies terlihat lebih konsisten (+0,06 s.d. +0,12). Masuk akal: tampilan mata nila/mujair
   di FFE lebih mirip dengan MFED daripada mata ikan laut.
 - Baru seed 42. Analisis akan diulang setelah evaluasi K1 (seed 123 dan 2026) selesai; cukup jalankan ulang skrip.
+
+### 8.9 Reboot mesin dan antrean pemulihan (2026-11-28)
+
+K1 baseline seed 2026 (ResNet50, InceptionV3), evaluasi, Grad-CAM, dan ringkasan 3 seed selesai pukul 02:11
+(`outputs/baseline/ringkasan.csv`). Mesin lalu reboot pukul 05:05 saat `k1_eye` sedang melatih VGG16 eye_mask seed 123
+(fase 1 epoch 26/30), sehingga `antrian_sisa.sh` mati tanpa log GAGAL. Pelatihan tidak punya *resume*, jadi K1 eye_mask
+diulang dari awal lewat `scripts/antrian_pemulihan.sh` (mulai 08:09), kali ini dipecah per seed (`k1_eye_123`,
+`k1_eye_2026`) agar gangguan berikutnya tidak menghapus seluruh progres. Log yang terputus disimpan di
+`outputs/log_k1_eye_terputus_reboot.txt`. Sisanya sama: ringkasan K1 eye_mask, ablasi K2–K6, lalu K7.
