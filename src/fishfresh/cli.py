@@ -151,10 +151,18 @@ def cmd_roi(args, cfg):
 
 
 def cmd_train(args, cfg):
+    from .config import run_dir
     from .train import train_arch
 
     for seed in _seeds(args, cfg):
         for a in _archs(args, cfg):
+            # train_meta.json ditulis paling akhir oleh train_arch, jadi menandai pelatihan yang tuntas.
+            # Dilewati agar antrean yang diulang setelah reboot tidak melatih ulang (dan menimpa) model jadi.
+            out = run_dir(cfg, a, seed)
+            done = all((out / f).exists() for f in ("train_meta.json", "model.keras", "model_inference.keras"))
+            if done and not getattr(args, "retrain", False):
+                print(f"\n=== TRAIN {a} seed={seed}: sudah ada di {out}, dilewati (pakai --retrain untuk ulang) ===")
+                continue
             print(f"\n=== TRAIN {a} seed={seed} ===")
             m = train_arch(a, cfg, seed)
             print(f"selesai {a}: {m['train_time_s'] / 60:.1f} menit, {m['model_file_mb']:.1f} MB")
@@ -232,6 +240,8 @@ def main(argv: list[str] | None = None) -> None:
     ]:
         sp = sub.add_parser(name, parents=[common], help=h)
         sp.add_argument("--force", action="store_true", help="ulang verifikasi citra (prepare)")
+        sp.add_argument("--retrain", action="store_true",
+                        help="latih ulang walau model & train_meta.json sudah ada (train/all)")
         sp.add_argument("--exclude-ffe-overlap", action="store_true",
                         help="buang citra FFE yang mirip/identik dengan MFED saat evaluasi")
         sp.add_argument("--n-per-class", type=int, default=4, help="jumlah citra Grad-CAM per kelas")
