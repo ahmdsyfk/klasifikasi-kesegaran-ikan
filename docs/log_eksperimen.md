@@ -456,3 +456,27 @@ menyimpan path absolut lama. Prefiks path ditulis ulang (backup di `data/_backup
 terverifikasi ada, dan log kegagalan dipindah ke `outputs/_gagal_path_lama/`. Output lama (pred_*.csv, train_meta.json)
 masih memuat path lama, tapi hanya sebagai arsip. Antrean kini bisa dijalankan ulang: langkah sukses dicatat di
 `outputs/antrian_selesai.txt` dan dilewati, dengan lock agar tidak jalan ganda. LaunchAgent opsional ada di `scripts/launchd/`.
+
+### 8.10 K1 eye_mask selesai dan K2 feature extraction (2026-11-30)
+
+K1 eye_mask seed 123 selesai 2026-11-29 03:07, seed 2026 selesai 16:27. F1 macro rata-rata ± std (3 seed):
+
+| Model | Baseline MFED | Baseline FFE | Eye_mask MFED | Eye_mask FFE |
+|---|---|---|---|---|
+| VGG16 | 0,898 ± 0,017 | 0,326 ± 0,023 | 0,834 ± 0,021 | 0,353 ± 0,003 |
+| ResNet50 | 0,840 ± 0,050 | 0,360 ± 0,024 | 0,797 ± 0,025 | 0,314 ± 0,002 |
+| InceptionV3 | 0,772 ± 0,026 | 0,337 ± 0,019 | 0,713 ± 0,022 | 0,327 ± 0,011 |
+
+Eye_mask konsisten menurunkan F1 MFED 0,04–0,06. Di FFE hanya VGG16 yang naik; selisih FFE masih dalam ~1 std.
+
+K2 (feature extraction, tanpa fine-tune, seed 42) selesai 2026-11-30 00:19. F1 macro dibanding baseline seed 42:
+
+| Model | MFED baseline → K2 | FFE baseline → K2 |
+|---|---|---|
+| VGG16 | 0,906 → 0,621 | 0,339 → 0,290 |
+| ResNet50 | 0,895 → 0,731 | 0,365 → 0,368 |
+| InceptionV3 | 0,800 → 0,654 | 0,315 → 0,342 |
+
+Fine-tuning menaikkan F1 MFED 0,15–0,28, tetapi tidak menaikkan FFE (ResNet50 dan InceptionV3 malah sedikit lebih
+baik tanpa fine-tune). Dugaan: fine-tune membuat model menyesuaikan diri dengan domain MFED, bukan ciri kesegaran yang
+berlaku umum. Perlu dicek ulang dengan multi-seed sebelum disimpulkan.
