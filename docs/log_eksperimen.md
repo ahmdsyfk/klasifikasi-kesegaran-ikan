@@ -480,3 +480,39 @@ K2 (feature extraction, tanpa fine-tune, seed 42) selesai 2026-11-30 00:19. F1 m
 Fine-tuning menaikkan F1 MFED 0,15–0,28, tetapi tidak menaikkan FFE (ResNet50 dan InceptionV3 malah sedikit lebih
 baik tanpa fine-tune). Dugaan: fine-tune membuat model menyesuaikan diri dengan domain MFED, bukan ciri kesegaran yang
 berlaku umum. Perlu dicek ulang dengan multi-seed sebelum disimpulkan.
+
+### 8.11 Reboot kedua dan skip model terlatih (2026-11-30)
+
+Mesin reboot lagi pukul 13:04. Saat itu K4 (tanpa augmentasi) sudah selesai melatih ketiga arsitektur (VGG16 07:58,
+ResNet50 10:52, InceptionV3 12:48) dan sedang di tahap evaluasi; evaluasi VGG16 sempat tuntas. LaunchAgent
+menjalankan ulang antrean pukul 13:05 dan `fishfresh all` mulai melatih ulang VGG16 dari nol. Run itu dihentikan
+pukul 13:09, sebelum checkpoint pertama menimpa model. `history_phase1.csv` VGG16 yang sempat terpotong jadi 0 byte
+dibangun ulang dari `history.csv` (fase 1, 30 epoch). Salinan artefak VGG16 ada di
+`outputs/k4_tanpa_augmentasi/_backup_sebelum_reboot_20261130/`.
+
+Perbaikan: `fishfresh train` (termasuk lewat `all`) kini melewati arsitektur yang sudah punya `model.keras`,
+`model_inference.keras`, dan `train_meta.json`. `train_meta.json` ditulis paling akhir sehingga menandai pelatihan
+tuntas. Gunakan `--retrain` untuk memaksa latih ulang. Antrean dilanjutkan 13:10 dan langsung masuk evaluasi K4.
+
+### 8.12 Ablasi K4, K3, K6 (2026-12-01)
+
+K4 selesai 2026-11-30 13:55, K3 15:36, K6 2026-12-01 05:28. Semua seed 42. F1 macro, dibanding baseline seed 42
+(MFED/FFE: VGG16 0,906/0,339; ResNet50 0,895/0,365; InceptionV3 0,800/0,315):
+
+| Skenario | Model | MFED | FFE |
+|---|---|---|---|
+| K4 tanpa augmentasi | VGG16 | 0,962 | 0,327 |
+| K4 tanpa augmentasi | ResNet50 | 0,953 | 0,314 |
+| K4 tanpa augmentasi | InceptionV3 | 0,881 | 0,339 |
+| K3 InceptionV3 299 px | InceptionV3 | 0,728 | 0,333 |
+| K6 fine-tune 60% layer | VGG16 | 0,907 | 0,360 |
+| K6 fine-tune 60% layer | ResNet50 | 0,897 | 0,385 |
+| K6 fine-tune 60% layer | InceptionV3 | 0,789 | 0,322 |
+
+Kesimpulan sementara:
+- K4: tanpa augmentasi F1 MFED naik 0,06–0,08 di ketiga model, sedangkan FFE turun di VGG16 dan ResNet50 dan naik
+  sedikit di InceptionV3. Semua selisih FFE < 0,06; satu seed belum cukup untuk menyimpulkan efek augmentasi pada FFE.
+- K3: resolusi 299 px tidak membantu InceptionV3 (MFED 0,800 → 0,728, FFE setara).
+- K6: membuka 60% layer hampir tidak mengubah MFED; FFE naik 0,01–0,02 di ketiga model, masih dalam ~1 std antar-seed.
+
+Berikutnya: K5 (class weight + label smoothing, mulai 2026-12-01 05:28), lalu K7.
