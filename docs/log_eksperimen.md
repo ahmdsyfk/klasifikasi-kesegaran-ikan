@@ -516,3 +516,11 @@ Kesimpulan sementara:
 - K6: membuka 60% layer hampir tidak mengubah MFED; FFE naik 0,01–0,02 di ketiga model, masih dalam ~1 std antar-seed.
 
 Berikutnya: K5 (class weight + label smoothing, mulai 2026-12-01 05:28), lalu K7.
+
+### 8.13 Reboot ketiga karena mati listrik (2026-12-01)
+
+Listrik padam dan mesin reboot pukul 13:59, saat K5 (class weight + label smoothing, seed 42) sedang melatih
+ResNet50 (mulai 12:59, sekitar 1 jam berjalan). VGG16 K5 sudah tuntas pukul 12:56 (`train_meta.json` ada), jadi
+mekanisme skip dari 8.11 mempertahankannya. LaunchAgent menjalankan ulang antrean pukul 14:01; ResNet50 K5 dilatih
+ulang dari awal (tidak ada *resume*), kehilangan sekitar 1 jam. Tidak ada artefak yang rusak. Sisa antrean: K5 ResNet50,
+InceptionV3, evaluasi K5, lalu K7 (benchmark thread 1/2/8).
