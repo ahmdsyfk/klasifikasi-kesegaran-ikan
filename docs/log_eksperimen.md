@@ -524,3 +524,38 @@ ResNet50 (mulai 12:59, sekitar 1 jam berjalan). VGG16 K5 sudah tuntas pukul 12:5
 mekanisme skip dari 8.11 mempertahankannya. LaunchAgent menjalankan ulang antrean pukul 14:01; ResNet50 K5 dilatih
 ulang dari awal (tidak ada *resume*), kehilangan sekitar 1 jam. Tidak ada artefak yang rusak. Sisa antrean: K5 ResNet50,
 InceptionV3, evaluasi K5, lalu K7 (benchmark thread 1/2/8).
+
+### 8.14 Jeda untuk web prodi, K5, dan K7 (2026-12-02)
+
+K5 dijeda dengan SIGSTOP dua kali (15:06–20:59 dan 21:25–23:59 pada 2026-12-01) agar CPU dipakai pekerjaan
+web prodi. Jeda kedua dilepas otomatis oleh `scripts/tunggu_lalu_lanjut.sh` setelah CPU proses web prodi < 15% selama
+10 menit. Pelatihan lanjut dari epoch yang sama tanpa diulang. K5 selesai 2026-12-02 05:09, K7 selesai 05:23,
+dan antrean pemulihan tuntas tanpa kegagalan.
+
+K5 (class weight + label smoothing, seed 42), F1 macro dibanding baseline seed 42:
+
+| Model | MFED baseline → K5 | FFE baseline → K5 |
+|---|---|---|
+| VGG16 | 0,906 → 0,874 | 0,339 → 0,334 |
+| ResNet50 | 0,895 → 0,859 | 0,365 → 0,396 |
+| InceptionV3 | 0,800 → 0,790 | 0,315 → 0,329 |
+
+K5 menurunkan MFED 0,01–0,04. FFE naik di ResNet50 (+0,03) dan InceptionV3 (+0,01), tetapi masih dalam kisaran
+~1 std antar-seed. ResNet50 K5 (FFE 0,396) adalah nilai FFE tertinggi sejauh ini, bersama K6 ResNet50 (0,385).
+
+K7 (benchmark latensi model baseline seed 42, 200 citra, 3 ulangan, CPU M1), ms/citra. Nilai 4 thread diambil dari
+`efficiency.json` baseline:
+
+| Model | 1 thread | 2 thread | 4 thread | 8 thread |
+|---|---|---|---|---|
+| VGG16 | 446,9 | 229,3 | 122,6 | 93,3 |
+| ResNet50 | 116,6 | 65,0 | 41,7 | 41,3 |
+| InceptionV3 | 90,1 | 54,6 | 36,7 | 36,2 |
+
+ResNet50 dan InceptionV3 jenuh di 4 thread. M1 punya 4 core performa + 4 core efisiensi, jadi thread ke-5 dan
+seterusnya jatuh ke core efisiensi. VGG16 masih membaik sampai 8 thread karena komputasinya jauh lebih berat. Pada
+perangkat 1–2 core, InceptionV3 paling cepat (90 ms) dan VGG16 hampir 0,5 detik per citra. Selisih antar-ulangan
+< 1%, jadi pengukuran tampak tidak terganggu beban lain.
+
+Berikutnya: semua skenario K1–K7 sudah selesai. Multi-seed untuk ablasi (terutama K5 dan K6 yang menaikkan FFE)
+diperlukan sebelum menarik kesimpulan.
