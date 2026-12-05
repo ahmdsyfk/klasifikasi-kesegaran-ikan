@@ -19,7 +19,10 @@ if ! mkdir "$LOCK" 2>/dev/null; then
   rm -rf "$LOCK"; mkdir "$LOCK"
 fi
 echo $$ > "$LOCK/pid"
-trap 'rm -rf "$LOCK"' EXIT
+# Penjaga CPU: pelatihan dijeda saat pekerjaan lain (mis. web prodi) memakai CPU, dilanjutkan saat sepi.
+scripts/penjaga_cpu.sh $$ &
+PENJAGA=$!
+trap 'kill $PENJAGA 2>/dev/null; rm -rf "$LOCK"' EXIT
 trap 'log "ANTREAN PEMULIHAN DIHENTIKAN (sinyal)"; exit 1' INT TERM HUP
 GAGAL=0
 run() { local name=$1; shift; local f="outputs/log_${name}.txt"
@@ -45,4 +48,13 @@ run k5_cw_ls       uv run fishfresh all -c configs/skenario/k5_class_weight.yaml
 
 # K7 skala thread inferensi (model baseline seed 42)
 for t in 1 2 8; do run "k7_thread$t" uv run fishfresh benchmark --set efficiency.threads=$t; done
+
+# Multi-seed ablasi (2026-12-05): K6 dan K5 menaikkan FFE dan K2/K4 mengubah MFED pada seed 42, tetapi selisihnya
+# masih dalam ~1 std antar-seed. Seed 123 dan 2026 diperlukan sebelum menarik kesimpulan.
+for k in k6_finetune_dalam:k6_ft60 k5_class_weight:k5_cw_ls k2_feature_extraction:k2_fe k4_tanpa_augmentasi:k4_noaug; do
+  cfg=configs/skenario/${k%%:*}.yaml; nama=${k##*:}
+  run "${nama}_123"  uv run fishfresh all -c "$cfg" --seeds 123
+  run "${nama}_2026" uv run fishfresh all -c "$cfg" --seeds 2026
+  grep -qx "${nama}_2026" "$DONE" && run "${nama}_sum" uv run fishfresh summarize -c "$cfg" --seeds 42 123 2026
+done
 log "ANTREAN PEMULIHAN SELESAI (gagal: $GAGAL)"
