@@ -559,3 +559,10 @@ perangkat 1–2 core, InceptionV3 paling cepat (90 ms) dan VGG16 hampir 0,5 deti
 
 Berikutnya: semua skenario K1–K7 sudah selesai. Multi-seed untuk ablasi (terutama K5 dan K6 yang menaikkan FFE)
 diperlukan sebelum menarik kesimpulan.
+
+### 8.15 Multi-seed ablasi dan reboot keempat (2026-12-14)
+
+Multi-seed K6 (seed 123, 2026) selesai 2026-12-12 15:50 dan K5 selesai 2026-12-13 11:47, keduanya dengan ringkasan
+3 seed. K2 seed 123 mulai 2026-12-13 11:47. Mesin reboot 2026-12-14 04:56 saat VGG16 K2 seed 123 belum tuntas
+(`train_meta.json` belum ada). LaunchAgent menjalankan ulang antrean pukul 06:28 dan VGG16 dilatih ulang dari awal.
+Sisa antrean: K2 seed 123 dan 2026, lalu K4 seed 123 dan 2026, masing-masing diikuti ringkasan 3 seed.
