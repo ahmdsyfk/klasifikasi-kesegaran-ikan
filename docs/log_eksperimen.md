@@ -566,3 +566,25 @@ Multi-seed K6 (seed 123, 2026) selesai 2026-12-12 15:50 dan K5 selesai 2026-12-1
 3 seed. K2 seed 123 mulai 2026-12-13 11:47. Mesin reboot 2026-12-14 04:56 saat VGG16 K2 seed 123 belum tuntas
 (`train_meta.json` belum ada). LaunchAgent menjalankan ulang antrean pukul 06:28 dan VGG16 dilatih ulang dari awal.
 Sisa antrean: K2 seed 123 dan 2026, lalu K4 seed 123 dan 2026, masing-masing diikuti ringkasan 3 seed.
+
+### 8.16 Multi-seed K2 dan K4, antrean tuntas (2026-12-16)
+
+K2 seed 123 selesai 2026-12-14 16:56, K2 seed 2026 selesai 23:12, K4 seed 123 selesai 2026-12-15 13:46, dan K4 seed
+2026 selesai 2026-12-16 03:52. Antrean pemulihan tuntas tanpa kegagalan. Penjaga CPU beberapa kali menjeda pelatihan
+(masing-masing 10–60 menit) dan melanjutkannya otomatis.
+
+F1 macro, rata-rata 3 seed (42, 123, 2026), baseline → skenario (± std skenario):
+
+| Model | MFED baseline → K2 | FFE baseline → K2 | MFED baseline → K4 | FFE baseline → K4 |
+|---|---|---|---|---|
+| VGG16 | 0,898 → 0,701 ± 0,069 | 0,326 → 0,317 ± 0,027 | 0,898 → 0,960 ± 0,003 | 0,326 → 0,326 ± 0,002 |
+| ResNet50 | 0,840 → 0,717 ± 0,018 | 0,360 → 0,335 ± 0,028 | 0,840 → 0,945 ± 0,011 | 0,360 → 0,309 ± 0,020 |
+| InceptionV3 | 0,772 → 0,631 ± 0,021 | 0,337 → 0,352 ± 0,009 | 0,772 → 0,871 ± 0,027 | 0,337 → 0,346 ± 0,007 |
+
+K2 (tanpa fine-tuning) menurunkan MFED 0,12–0,20, sedangkan FFE tetap dalam ~1 std. Fine-tuning menaikkan kinerja di
+MFED tetapi tidak di FFE. K4 (tanpa augmentasi) justru menaikkan MFED 0,06–0,10. FFE tidak berubah pada VGG16 dan
+InceptionV3, sedangkan ResNet50 turun 0,05 (melebihi ~2 std). Kenaikan MFED tanpa augmentasi perlu dicek terhadap
+kemungkinan citra hampir-duplikat antar-split MFED: augmentasi yang menurunkan skor in-distribution tetapi tidak
+merusak FFE konsisten dengan dugaan itu.
+
+Berikutnya: semua multi-seed ablasi selesai. Cek hampir-duplikat antar-split MFED, lalu susun tabel akhir.
