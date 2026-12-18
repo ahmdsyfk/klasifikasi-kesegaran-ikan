@@ -588,3 +588,14 @@ kemungkinan citra hampir-duplikat antar-split MFED: augmentasi yang menurunkan s
 merusak FFE konsisten dengan dugaan itu.
 
 Berikutnya: semua multi-seed ablasi selesai. Cek hampir-duplikat antar-split MFED, lalu susun tabel akhir.
+
+### 8.17 Eksperimen dihentikan (keputusan pemilik, 2026-12-18)
+
+Pemilik memutuskan hasil saat ini cukup untuk skripsi. Tidak ada pelatihan tambahan. Butir berikut masuk ke **saran
+penelitian lanjutan**:
+
+1. Benchmark latensi, memori, dan ukuran model TFLite langsung di ponsel Android (saat ini latensi diukur di CPU Mac).
+2. Pemeriksaan hampir-duplikat antar-split MFED pada ambang pHash lebih longgar (Hamming 8–12), terutama untuk
+   menjelaskan kenaikan MFED pada K4.
+3. Analisis K10 (spesies terlihat vs tak terlihat) dengan 3 seed.
+4. Validasi lapangan (K13) dengan data primer dari aplikasi, kuantisasi INT8 (K11), dan pembanding model ringan (K12).
