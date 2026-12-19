@@ -1,8 +1,9 @@
-"""K9 (tumpang-tindih FFE-MFED) dan K10 (spesies terlihat vs tak terlihat) tanpa latih ulang.
+"""K9 (tumpang-tindih FFE-MFED) dan K10 (FFE air tawar vs laut) tanpa latih ulang.
 
 K9 : jarak Hamming pHash minimum tiap citra FFE ke seluruh MFED (sensitivitas ambang 4/8/10/12).
-K10: F1 makro FFE dipisah menjadi spesies air tawar yang kemungkinan juga ada di MFED
-     (Oreochromis niloticus/nila & O. mossambicus/mujair) vs 6 spesies laut yang tak pernah dilihat.
+K10: F1 makro FFE dipisah menjadi 2 spesies air tawar
+     (Oreochromis niloticus/nila & O. mossambicus/mujair) vs 6 spesies laut. Catatan: MFED berisi ikan mas &
+     ikan koki, jadi tidak ada spesies FFE yang pernah dilihat; nila/mujair hanya sama-sama ikan air tawar.
      Dihitung dari pred_ffe.csv semua model yang sudah dievaluasi.
 
     uv run python scripts/analisis_k9_k10.py
@@ -47,13 +48,13 @@ def k10() -> tuple[pd.DataFrame, pd.DataFrame]:
     for p in sorted(OUT.glob("*/seed*/*/pred_ffe.csv")):
         skenario, seed, arch = p.parts[-4], p.parts[-3].removeprefix("seed"), p.parts[-2]
         d = pd.read_csv(p)
-        d["kelompok"] = np.where(d.species.isin(SEEN), "terlihat (nila/mujair)", "tak terlihat (6 laut)")
+        d["kelompok"] = np.where(d.species.isin(SEEN), "air tawar (nila/mujair)", "laut (6 spesies)")
         key = {"skenario": skenario, "seed": int(seed), "arsitektur": arch}
         grp.append(key | {"kelompok": "semua"} | _m(d))
         for k, g in d.groupby("kelompok"):
             grp.append(key | {"kelompok": k} | _m(g))
         for s, g in d.groupby("species"):
-            per.append(key | {"spesies": s, "terlihat": s in SEEN} | _m(g))
+            per.append(key | {"spesies": s, "air_tawar": s in SEEN} | _m(g))
     return pd.DataFrame(grp), pd.DataFrame(per)
 
 
@@ -65,7 +66,7 @@ if __name__ == "__main__":
     g.to_csv(OUT / "k10_spesies.csv", index=False)
     s.to_csv(OUT / "k10_per_spesies.csv", index=False)
     pv = g.pivot_table(index=["skenario", "seed", "arsitektur"], columns="kelompok", values="f1_macro")
-    pv["selisih_terlihat-tak"] = pv["terlihat (nila/mujair)"] - pv["tak terlihat (6 laut)"]
+    pv["selisih_tawar-laut"] = pv["air tawar (nila/mujair)"] - pv["laut (6 spesies)"]
     print("\nK10 F1 makro\n", pv.round(3).to_string())
     print("\nK10 per spesies (rerata F1 lintas model)\n",
           s.groupby(["skenario", "spesies"]).f1_macro.mean().unstack(0).round(3).to_string())

@@ -1,0 +1,70 @@
+{
+  "n_input": 4800,
+  "n_valid": 4800,
+  "n_label_conflict_files": 0,
+  "n_exact_duplicates": 0,
+  "n_near_duplicate_pairs": 77,
+  "n_near_dup_groups_mixed_label": 6,
+  "n_groups": 4725,
+  "n_output": 4800,
+  "n_sebelum_filter_kualitas": 4800,
+  "n_setelah_filter_kualitas": 4800,
+  "label_counts": {
+    "fresh": 1600,
+    "highly_fresh": 1600,
+    "not_fresh": 1600
+  },
+  "species_counts": {
+    "Multistage Fish Eye Dataset": 4800
+  },
+  "split_seed2026": {
+    "test": {
+      "fresh": 240,
+      "highly_fresh": 240,
+      "not_fresh": 240
+    },
+    "train": {
+      "fresh": 1120,
+      "highly_fresh": 1120,
+      "not_fresh": 1120
+    },
+    "val": {
+      "fresh": 240,
+      "highly_fresh": 240,
+      "not_fresh": 240
+    }
+  },
+  "ffe_overlap_exact": 0,
+  "ffe_overlap_near": 0,
+  "ffe_n": 4390,
+  "ffe_label_counts": {
+    "highly_fresh": 1764,
+    "fresh": 1320,
+    "not_fresh": 1306
+  },
+  "ffe_species_counts": {
+    "Oreochromis Niloticus": 805,
+    "Upeneus Moluccensis": 792,
+    "Rastrelliger Faughni": 769,
+    "Oreochromis Mossambicus": 625,
+    "Chanos Chanos": 500,
+    "Nibea Albiflora": 419,
+    "Eleutheronema Tetradactylum": 240,
+    "Johnius Trachycephalus": 240
+  },
+  "dibuang_per_kriteria": {},
+  "ambang_filter_kualitas": {
+    "min_det_score": {
+      "MFED": 0.0,
+      "FFE": 0.0
+    },
+    "min_eye_side_px": 48,
+    "min_sharpness": {
+      "MFED": 30.0,
+      "FFE": 30.0
+    },
+    "min_brightness": 15.0,
+    "max_brightness": 235.0,
+    "max_clip_frac": 0.5
+  }
+}

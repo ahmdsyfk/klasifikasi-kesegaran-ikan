@@ -11,6 +11,45 @@ import pandas as pd
 from PIL import Image, ImageOps
 from tqdm import tqdm
 
+PATH_COLS = ("path", "eye_path", "orig_path")
+
+
+def _root() -> Path:
+    from .config import ROOT
+
+    return ROOT
+
+
+def rel_paths(df: pd.DataFrame) -> pd.DataFrame:
+    """Path absolut di dalam repo -> relatif (POSIX) agar CSV portabel & tanpa nama pengguna."""
+    root = _root()
+    df = df.copy()
+
+    def conv(v):
+        if not isinstance(v, str) or not v:
+            return v
+        p = Path(v)
+        try:
+            return p.relative_to(root).as_posix() if p.is_absolute() else v
+        except ValueError:
+            return v
+
+    for c in PATH_COLS:
+        if c in df:
+            df[c] = df[c].map(conv)
+    return df
+
+
+def abs_paths(df: pd.DataFrame) -> pd.DataFrame:
+    """Kebalikan rel_paths: path relatif di CSV di-resolve terhadap root repo."""
+    root = _root()
+    df = df.copy()
+    for c in PATH_COLS:
+        if c in df:
+            df[c] = df[c].map(lambda v: str(root / v) if isinstance(v, str) and v and not Path(v).is_absolute() else v)
+    return df
+
+
 IMG_EXT = {".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff", ".webp"}
 
 # Urutan penting: "not fresh"/"highly fresh" harus dicek sebelum "fresh".
@@ -210,7 +249,7 @@ def apply_quality_filter(df: pd.DataFrame, cfg: dict, dataset: str) -> tuple[pd.
         print(f"[peringatan] {mpath} belum ada -> filter kualitas & ROI mata dilewati "
               "(jalankan: uv run --extra roi fishfresh roi)")
         return df, pd.DataFrame()
-    roi = pd.read_csv(mpath).drop_duplicates("sha256").drop(columns=["dataset"], errors="ignore")
+    roi = abs_paths(pd.read_csv(mpath)).drop_duplicates("sha256").drop(columns=["dataset"], errors="ignore")
     df = df.merge(roi, on="sha256", how="left")
     if not cfg["roi"].get("quality_filter", True):
         return df, pd.DataFrame()
@@ -319,14 +358,14 @@ def load_split(cfg: dict, seed: int) -> pd.DataFrame:
     p = Path(cfg["paths"]["splits_dir"]) / f"mfed_split_seed{seed}.csv"
     if not p.exists():
         raise FileNotFoundError(f"{p} belum ada. Jalankan: uv run fishfresh prepare --seed {seed}")
-    return _apply_roi_mode(pd.read_csv(p), cfg)
+    return _apply_roi_mode(abs_paths(pd.read_csv(p)), cfg)
 
 
 def load_ffe(cfg: dict, exclude_overlap: bool = False) -> pd.DataFrame:
     p = Path(cfg["paths"]["splits_dir"]) / "ffe_manifest.csv"
     if not p.exists():
         raise FileNotFoundError(f"{p} belum ada. Jalankan: uv run fishfresh prepare")
-    df = pd.read_csv(p)
+    df = abs_paths(pd.read_csv(p))
     if exclude_overlap and "overlap_near" in df:
         df = df[~(df["overlap_near"] | df["overlap_exact"])]
     return _apply_roi_mode(df, cfg)

@@ -52,3 +52,15 @@ def test_preprocess_matches_keras(arch, app):
     ref = getattr(keras.applications, app).preprocess_input(x.copy())
     out = keras.ops.convert_to_numpy(ImagenetPreprocess(ARCHS[arch]["mode"])(x))
     np.testing.assert_allclose(out, ref, atol=1e-4)
+
+
+def test_rel_abs_paths_roundtrip():
+    import pandas as pd
+
+    from fishfresh.config import ROOT
+    from fishfresh.data import abs_paths, rel_paths
+
+    df = pd.DataFrame({"path": [str(ROOT / "data/raw/a.png"), "/lain/b.png"], "eye_path": ["", None]})
+    r = rel_paths(df)
+    assert r["path"].tolist() == ["data/raw/a.png", "/lain/b.png"]
+    assert abs_paths(r)["path"].tolist() == [str(ROOT / "data/raw/a.png"), "/lain/b.png"]

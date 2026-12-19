@@ -63,6 +63,7 @@ def cmd_prepare(args, cfg):
         apply_quality_filter,
         cross_dataset_overlap,
         deduplicate,
+        rel_paths,
         stratified_group_split,
     )
 
@@ -87,7 +88,7 @@ def cmd_prepare(args, cfg):
         clean["split"] = clean[f"split_{seed}"]
         cols = ["path", "label", "species", "group", "split", "width", "height", "sha256"]
         cols += [c for c in ["eye_path", "box_score", "box_x0", "box_y0", "box_x1", "box_y1"] if c in clean]
-        clean[cols].to_csv(sdir / f"mfed_split_seed{seed}.csv", index=False)
+        rel_paths(clean[cols]).to_csv(sdir / f"mfed_split_seed{seed}.csv", index=False)
         report[f"split_seed{seed}"] = (
             clean.groupby(["split", "label"]).size().unstack(fill_value=0).to_dict(orient="index")
         )
@@ -111,14 +112,14 @@ def cmd_prepare(args, cfg):
         report["ffe_n"] = len(ffe)
         report["ffe_label_counts"] = ffe["label"].value_counts().to_dict()
         report["ffe_species_counts"] = ffe["species"].value_counts().to_dict()
-        ffe.drop(columns=["phash"]).to_csv(sdir / "ffe_manifest.csv", index=False)
+        rel_paths(ffe.drop(columns=["phash"])).to_csv(sdir / "ffe_manifest.csv", index=False)
     else:
         print(f"[peringatan] FFE belum ada di {ffe_dir}")
 
     dibuang = [d for d in dibuang if len(d)]
     log = pd.concat(dibuang, ignore_index=True) if dibuang else pd.DataFrame(
         columns=["dataset", "path", "label", "species", "sha256", "kriteria", "keterangan"])
-    log.to_csv(sdir / "data_dibuang.csv", index=False)
+    rel_paths(log).to_csv(sdir / "data_dibuang.csv", index=False)
     report["dibuang_per_kriteria"] = (
         log.groupby(["dataset", "kriteria"]).size().unstack(fill_value=0).to_dict(orient="index")
         if len(log) else {}
@@ -131,6 +132,7 @@ def cmd_prepare(args, cfg):
 
 def cmd_roi(args, cfg):
     """Deteksi mata (OWLv2) + crop bermasker + metrik kualitas untuk MFED & FFE."""
+    from .data import rel_paths
     from .eye_roi import build_rois, roi_dir, run_detection
 
     rd = roi_dir(cfg)
@@ -143,7 +145,7 @@ def cmd_roi(args, cfg):
         df = df[df["ok"]].drop_duplicates("sha256")
         det = run_detection(list(zip(df["sha256"], df["path"])), rd / "detections.csv")
         roi = build_rois(df, det, cfg, name)
-        roi.to_csv(rd / f"roi_{name.lower()}.csv", index=False)
+        rel_paths(roi).to_csv(rd / f"roi_{name.lower()}.csv", index=False)
         print(f"{name}: {roi['eye_path'].astype(bool).sum()}/{len(roi)} citra punya ROI mata")
     from .roi_report import roi_report
 

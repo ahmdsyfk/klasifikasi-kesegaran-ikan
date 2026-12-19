@@ -9,6 +9,7 @@ import pandas as pd
 from PIL import Image, ImageDraw
 
 from .config import save_json
+from .data import abs_paths
 from .eye_roi import open_rgb, roi_dir
 
 METRICS = ["box_score", "eye_side_px", "sharpness_lapvar", "brightness_mean",
@@ -65,7 +66,7 @@ def roi_report(cfg: dict, n: int = 24, seed: int = 0) -> dict:
         if not p.exists() or not v.exists():
             continue
         meta = pd.read_pickle(v)[["sha256", "path", "label"]].drop_duplicates("sha256")
-        df = pd.read_csv(p).merge(meta, on="sha256", how="left")
+        df = abs_paths(pd.read_csv(p)).merge(meta, on="sha256", how="left")
         df["dataset"] = name
         frames.append(df)
         ok = df[df["eye_path"].notna() & (df["eye_path"] != "")]

@@ -12,6 +12,8 @@ dist/
 # --- Dataset (unduh ulang dengan `uv run fishfresh download`) ---
 data/raw/
 data/splits/*.pkl
+data/splits_eye/*.pkl
+data/_backup_path_lama_*/
 *.zip
 *.part
 
@@ -55,3 +57,14 @@ data/processed/eye_roi/qa/
 
 # --- Draf skripsi (belum disidangkan; simpan lokal saja) ---
 docs/skripsi/
+
+# --- Internal (tidak perlu publik; simpan lokal) ---
+docs/log_eksperimen.md
+docs/skenario_eksperimen.md
+scripts/launchd/
+scripts/antrian_*.sh
+scripts/tunggu_lalu_lanjut.sh
+scripts/penjaga_cpu.sh
+data/processed/eye_roi/detections.csv
+data/splits*/data_dibuang.csv
+data/splits*/*_sebelum_filter.csv
