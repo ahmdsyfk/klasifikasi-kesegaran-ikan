@@ -599,3 +599,10 @@ penelitian lanjutan**:
    menjelaskan kenaikan MFED pada K4.
 3. Analisis K10 (spesies terlihat vs tak terlihat) dengan 3 seed.
 4. Validasi lapangan (K13) dengan data primer dari aplikasi, kuantisasi INT8 (K11), dan pembanding model ringan (K12).
+
+### 8.18 Koreksi spesies MFED (2026-12-18)
+
+Halaman Mendeley MFED v2 (penyusun: Ce Yan) menyebut dua spesies air tawarnya adalah ikan mas (*Cyprinus carpio* var.
+Fanli) dan ikan koki (*Carassius auratus*), disimpan pada 4 °C selama 6 hari dan difoto dengan 4 kombinasi cahaya/latar
+serta 5 sudut. Asumsi di 8.8 bahwa MFED berisi nila/mujair keliru. K10 di naskah skripsi ditafsirkan ulang sebagai
+"spesies air tawar (nila, mujair) vs laut", bukan "spesies terlihat vs tak terlihat". Angkanya tidak berubah.
