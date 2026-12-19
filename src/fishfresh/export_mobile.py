@@ -114,7 +114,55 @@ def collect_metrics(arch_dir: Path) -> dict:
         "params": (t.get("params_final") or {}).get("total"),
         "train_time_s": t.get("train_time_s"),
     }
+    out.update(multiseed_metrics(arch_dir.parent.parent, arch_dir.name))
     return {k: v for k, v in out.items() if v is not None}
+
+
+def multiseed_metrics(run_base: Path, arch: str) -> dict:
+    """Rata-rata ± simpangan baku lintas seed dari ringkasan.csv (bila run punya >1 seed)."""
+    import csv
+
+    p = run_base / "ringkasan.csv"
+    per = run_base / "ringkasan_per_seed.csv"
+    if not p.exists():
+        return {}
+    row = next((r for r in csv.DictReader(p.open()) if r.get("arch") == arch), None)
+    if not row or not row.get("mfed_test_f1_macro_std"):
+        return {}
+    n = sum(1 for r in csv.DictReader(per.open()) if r.get("arch") == arch) if per.exists() else None
+    out = {"n_seeds": n}
+    for key, col in [("f1_mfed", "mfed_test_f1_macro"), ("f1_ffe", "ffe_f1_macro"), ("acc_mfed", "mfed_test_accuracy")]:
+        out[f"{key}_mean"] = float(row[col])
+        out[f"{key}_std"] = float(row[f"{col}_std"])
+    return out
+
+
+def refresh_registry(repo: str | None = None) -> None:
+    """Perbarui metrik & catatan rilis di GitHub tanpa mengunggah ulang .tflite (versi model tetap)."""
+    import tempfile
+
+    from .config import ROOT
+
+    repo = repo or MODELS_REPO
+    with tempfile.TemporaryDirectory() as td:
+        reg_path = Path(td) / "registry.json"
+        _gh("release", "download", REGISTRY_TAG, "--repo", repo, "-p", "registry.json", "-D", td)
+        registry = json.loads(reg_path.read_text())
+        by_tag: dict[str, list] = {}
+        for r in registry["models"]:
+            arch_dir = ROOT / "outputs" / r["scenario"] / f"seed{r['seed']}" / r["arch"]
+            if arch_dir.exists():
+                r["metrics"] = collect_metrics(arch_dir)
+                print(f"  metrik diperbarui: {r['id']}")
+            tag = r["file_url"].split("/releases/download/")[1].split("/")[0]
+            by_tag.setdefault(tag, []).append(r)
+        registry["updated"] = datetime.now(UTC).isoformat(timespec="seconds")
+        reg_path.write_text(json.dumps(registry, indent=2, ensure_ascii=False))
+        _gh("release", "upload", REGISTRY_TAG, "--repo", repo, "--clobber", str(reg_path))
+    for tag, rows in by_tag.items():
+        items = [(Path(r["file_url"]), r | {"name": r["arch_name"]}) for r in rows]
+        _gh("release", "edit", tag, "--repo", repo, "--notes", _release_notes(items))
+        print(f"  catatan rilis diperbarui: {tag}")
 
 
 def scenario_info(cfg: dict, config_path: str) -> tuple[str, str, str]:
@@ -209,18 +257,26 @@ def _gh(*args: str, check: bool = True) -> subprocess.CompletedProcess:
 
 def _release_notes(items: list[tuple[Path, dict]]) -> str:
     m0 = items[0][1]
-    rows = ["| Arsitektur | F1 MFED | F1 FFE | ΔF1 | Latensi CPU 4 thread | Ukuran |", "|---|---|---|---|---|---|"]
+    header = ("| Arsitektur | F1 MFED (model ini) | F1 FFE (model ini) | ΔF1 | F1 MFED rata-rata 3 seed | "
+              "F1 FFE rata-rata 3 seed | Latensi CPU 4 thread | Ukuran |")
+    rows = [header, "|---|---|---|---|---|---|---|---|"]
     for _, m in items:
         x = m["metrics"]
 
-        def f(k, d=4, x=x):
+        def f(k, d=3, x=x):
             return "-" if x.get(k) is None else f"{x[k]:.{d}f}"
 
-        rows.append(f"| {m['name']} | {f('f1_mfed')} | {f('f1_ffe')} | {f('delta_f1')} | "
-                    f"{f('latency_ms_cpu4', 1)} ms | {m['file_mb']} MB |")
+        def ms(k, x=x):
+            return "-" if x.get(f"{k}_mean") is None else f"{x[k + '_mean']:.3f} ± {x[k + '_std']:.3f}"
+
+        rows.append(f"| {m['name']} | {f('f1_mfed')} | {f('f1_ffe')} | {f('delta_f1')} | {ms('f1_mfed')} | "
+                    f"{ms('f1_ffe')} | {f('latency_ms_cpu4', 1)} ms | {m['file_mb']} MB |")
     return (f"Model {m0['scenario_name']} (seed {m0['seed']}), kuantisasi {m0['quantization']}, "
-            f"input {m0['input_variant']} {m0['input_size']} px.\n\n" + "\n".join(rows) +
-            "\n\nDiunduh otomatis oleh aplikasi IkanSegar lewat registry.json di rilis `registry`.")
+            f"input {m0['input_variant']} {m0['input_size']} px. Berkas ini adalah model seed {m0['seed']}; "
+            "kolom rata-rata 3 seed (42, 123, 2026) menunjukkan kestabilan arsitektur.\n\n" + "\n".join(rows) +
+            "\n\nLatensi diukur di Mac mini M1 (CPU, 4 thread) sebagai simulasi, bukan di ponsel. "
+            "Uji lintas dataset FFE dilakukan tanpa pelatihan ulang.\n\n"
+            "Diunduh otomatis oleh aplikasi IkanSegar lewat registry.json di rilis `registry`.")
 
 
 def publish(items: list[tuple[Path, dict]], default_arch: str | None, repo: str = MODELS_REPO) -> None:
@@ -340,8 +396,13 @@ def main(argv: list[str] | None = None) -> None:
                     help="tandai arsitektur ini sebagai model bawaan di aplikasi (dengan --publish)")
     ap.add_argument("--bundle", default=None, help="salin arsitektur ini ke aset APK")
     ap.add_argument("--demo", action="store_true", help="ekspor model dummy ke aset debug")
+    ap.add_argument("--refresh-registry", action="store_true",
+                    help="perbarui metrik registry.json & catatan rilis tanpa unggah ulang model")
     a = ap.parse_args(argv)
 
+    if a.refresh_registry:
+        refresh_registry(a.repo)
+        return
     cfg = load_config(a.config)
     if a.demo:
         export_demo(cfg, DEMO_OUT)
